@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Oogun.works</title>
+<style>
+  :root {
+    --blue: #0049d1;
+    --blue-dark: #003aaa;
+    --blue-deeper: #002d85;
+    --white: #fafafa;
+    --off-white: #f4f3f0;
+    --black: #0d0d0d;
+    --text-body: #3a3a3a;
+    --text-muted: #888;
+    --border: rgba(0,0,0,0.09);
+    --blue-border: rgba(255,255,255,0.14);
+    --font-body: 'Akkurat', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--white);
+    color: var(--black);
+    overflow-x: hidden;
+  }
+
+  /* ── INTRO ── */
+  #intro {
+    position: fixed;
+    inset: 0;
+    background: var(--blue);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    gap: 1.25rem;
+  }
+
+  #intro-logo {
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: var(--white);
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.2s;
+  }
+
+  #intro-tagline {
+    font-size: clamp(0.8rem, 1.8vw, 1rem);
+    color: rgba(255,255,255,0.6);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    overflow: hidden;
+    white-space: nowrap;
+    width: 0;
+    opacity: 0;
+  }
+
+  #intro-tagline.typing {
+    opacity: 1;
+    animation: typeIn 1.6s steps(16, end) forwards;
+  }
+
+  #intro.fade-out { animation: fadeOut 0.8s ease forwards; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes typeIn {
+    from { width: 0; }
+    to { width: 16ch; }
+  }
+  @keyframes fadeOut {
+    from { opacity: 1; }
+    to { opacity: 0; pointer-events: none; }
+  }
+
+  /* ── MAIN ── */
+  #main { opacity: 0; transition: opacity 0.7s ease; }
+  #main.visible { opacity: 1; }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 2.5rem;
+    background: rgba(0,73,209,0.93);
+    backdrop-filter: blur(12px);
+    border-bottom: 0.5px solid var(--blue-border);
+  }
+
+  .nav-logo {
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--white);
+    text-decoration: none;
+    letter-spacing: -0.01em;
+  }
+
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+
+  .nav-links a {
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.7);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--white); }
+
+  .nav-cta {
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--blue);
+    background: var(--white);
+    text-decoration: none;
+    padding: 0.5rem 1.25rem;
+    border-radius: 100px;
+    transition: opacity 0.2s;
+  }
+
+  .nav-cta:hover { opacity: 0.85; }
+
+  /* mobile nav */
+  .mobile-nav {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 1.1rem 1.5rem;
+    background: rgba(0,73,209,0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 0.5px solid var(--blue-border);
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mobile-nav-logo { font-size: 1rem; color: var(--white); text-decoration: none; }
+
+  .mobile-nav-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.4rem;
+  }
+
+  .mobile-talk {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--blue);
+    background: var(--white);
+    text-decoration: none;
+    padding: 0.3rem 0.9rem;
+    border-radius: 100px;
+  }
+
+  .mobile-nav-links { display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; list-style: none; }
+
+  .mobile-nav-links a {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.6);
+    text-decoration: none;
+  }
+
+  /* ── HERO — BLUE with video ── */
+  #hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 10rem 2.5rem 6rem;
+    position: relative;
+    overflow: hidden;
+    background: var(--blue);
+  }
+
+  #hero-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.18;
+    z-index: 0;
+  }
+
+  /* placeholder shown until real video is swapped in */
+  #hero-video-placeholder {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      45deg,
+      rgba(255,255,255,0.03) 0px,
+      rgba(255,255,255,0.03) 1px,
+      transparent 1px,
+      transparent 12px
+    );
+    z-index: 0;
+  }
+
+  .hero-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    width: 100%;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-headline {
+    font-size: clamp(3rem, 8vw, 7.5rem);
+    font-weight: 400;
+    line-height: 1.0;
+    letter-spacing: -0.03em;
+    color: var(--white);
+    margin-bottom: 2rem;
+  }
+
+  .hero-headline span { color: rgba(255,255,255,0.4); }
+
+  .hero-sub {
+    font-size: clamp(1rem, 2vw, 1.2rem);
+    color: rgba(255,255,255,0.8);
+    max-width: 520px;
+    line-height: 1.75;
+    margin-bottom: 3rem;
+  }
+
+  .hero-cta {
+    display: inline-block;
+    font-size: 0.82rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--blue);
+    background: var(--white);
+    padding: 1rem 2.5rem;
+    text-decoration: none;
+    border-radius: 100px;
+    transition: opacity 0.2s;
+  }
+
+  .hero-cta:hover { opacity: 0.88; }
+
+  /* ── WHITE BODY SECTIONS ── */
+  section {
+    padding: 8rem 2.5rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  /* ── PULL QUOTE ── */
+  .pull-quote {
+    padding: 5rem 2.5rem;
+    border-top: 0.5px solid var(--border);
+    border-bottom: 0.5px solid var(--border);
+    background: var(--off-white);
+    max-width: none;
+  }
+
+  .pull-quote p {
+    max-width: 1100px;
+    margin: 0 auto;
+    font-size: clamp(1.4rem, 3.5vw, 2.5rem);
+    font-weight: 400;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    color: var(--black);
+  }
+
+  .pull-quote p em {
+    color: var(--blue);
+    font-style: normal;
+  }
+
+  /* ── FRAMEWORK ── */
+  #framework .section-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 4rem;
+  }
+
+  .method-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+  }
+
+  .method-block {
+    padding: 2.5rem;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--white);
+    transition: background 0.2s, border-color 0.2s;
+  }
+
+  .method-block:hover {
+    background: var(--off-white);
+    border-color: rgba(0,73,209,0.15);
+  }
+
+  .method-num {
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 1.5rem;
+  }
+
+  .method-title {
+    font-size: clamp(1.1rem, 2vw, 1.5rem);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.25rem;
+    color: var(--black);
+    line-height: 1.25;
+  }
+
+  .method-body {
+    font-size: 0.92rem;
+    line-height: 1.85;
+    color: var(--text-body);
+  }
+
+  /* ── WORK ── */
+  #work .section-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 4rem;
+  }
+
+  .work-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+  }
+
+  .work-card {
+    background: var(--off-white);
+    padding: 2.5rem;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+    text-decoration: none;
+    display: block;
+    color: inherit;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .work-card:hover {
+    background: var(--white);
+    border-color: rgba(0,73,209,0.2);
+  }
+
+  .work-card-tag {
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 1.5rem;
+  }
+
+  .work-card-title {
+    font-size: clamp(1.3rem, 2.5vw, 2rem);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.75rem;
+    color: var(--black);
+  }
+
+  .work-card-sub {
+    font-size: 0.88rem;
+    color: var(--text-body);
+    line-height: 1.65;
+    margin-bottom: 2rem;
+  }
+
+  .work-card-arrow {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--blue);
+  }
+
+  /* ── ABOUT ── */
+  #about {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6rem;
+    align-items: start;
+  }
+
+  #about .section-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 2rem;
+  }
+
+  .about-headline {
+    font-size: clamp(1.4rem, 2.8vw, 2.2rem);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    margin-bottom: 2rem;
+    color: var(--black);
+  }
+
+  .about-body {
+    font-size: 0.98rem;
+    line-height: 1.85;
+    color: var(--text-body);
+  }
+
+  .about-body p + p { margin-top: 1.25rem; }
+
+  .about-quote {
+    margin-top: 2.5rem;
+    font-size: 1rem;
+    line-height: 1.65;
+    color: var(--black);
+    font-style: italic;
+    padding: 1.5rem 2rem;
+    background: var(--off-white);
+    border-radius: var(--radius-sm);
+  }
+
+  .about-right { padding-top: 4.5rem; }
+
+  .about-stat {
+    padding: 2rem 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .about-stat:first-child { border-top: 0.5px solid var(--border); }
+
+  .about-stat-num {
+    font-size: 2.8rem;
+    font-weight: 400;
+    color: var(--blue);
+    letter-spacing: -0.04em;
+    margin-bottom: 0.25rem;
+  }
+
+  .about-stat-label {
+    font-size: 0.82rem;
+    color: var(--text-body);
+    line-height: 1.55;
+  }
+
+  /* ── CONTACT — BLUE ── */
+  #contact {
+    background: var(--blue-deeper);
+    max-width: none;
+    padding: 8rem 2.5rem;
+    text-align: center;
+  }
+
+  #contact .inner { max-width: 680px; margin: 0 auto; }
+
+  #contact h2 {
+    font-size: clamp(2rem, 5vw, 4rem);
+    font-weight: 400;
+    letter-spacing: -0.03em;
+    color: var(--white);
+    margin-bottom: 1.5rem;
+  }
+
+  #contact p {
+    font-size: 1rem;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.75;
+    margin-bottom: 3rem;
+  }
+
+  .contact-cta {
+    display: inline-block;
+    font-size: 0.82rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--blue-deeper);
+    background: var(--white);
+    padding: 1rem 2.5rem;
+    text-decoration: none;
+    border-radius: 100px;
+    transition: opacity 0.2s;
+  }
+
+  .contact-cta:hover { opacity: 0.88; }
+
+  /* ── CASE STUDY ── */
+  .case-study-page { display: none; min-height: 100vh; background: var(--white); }
+  .case-study-page.active { display: block; }
+
+  .cs-hero {
+    padding: 10rem 2.5rem 6rem;
+    max-width: 1100px;
+    margin: 0 auto;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .cs-back {
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--blue);
+    text-decoration: none;
+    cursor: pointer;
+    display: inline-block;
+    margin-bottom: 3rem;
+    transition: opacity 0.2s;
+  }
+
+  .cs-back:hover { opacity: 0.7; }
+
+  .cs-tag {
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+  }
+
+  .cs-title {
+    font-size: clamp(2.5rem, 6vw, 5.5rem);
+    font-weight: 400;
+    letter-spacing: -0.03em;
+    line-height: 1.0;
+    margin-bottom: 2rem;
+    color: var(--black);
+  }
+
+  .cs-title span { color: var(--blue); }
+
+  .cs-desc {
+    font-size: 1.05rem;
+    color: var(--text-body);
+    max-width: 520px;
+    line-height: 1.75;
+  }
+
+  .cs-body {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 5rem 2.5rem;
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 6rem;
+  }
+
+  .cs-section-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 1rem;
+  }
+
+  .cs-text {
+    font-size: 0.98rem;
+    line-height: 1.9;
+    color: var(--text-body);
+    margin-bottom: 3rem;
+  }
+
+  .cs-sidebar-item {
+    padding: 1.5rem 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .cs-sidebar-item:first-child { border-top: 0.5px solid var(--border); }
+
+  .cs-sidebar-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.4rem;
+  }
+
+  .cs-sidebar-val {
+    font-size: 0.92rem;
+    color: var(--black);
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    padding: 2rem 2.5rem;
+    border-top: 0.5px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    background: var(--white);
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    nav { display: none; }
+    .mobile-nav { display: flex; }
+    section { padding: 5rem 1.25rem; }
+    #hero { padding: 8rem 1.25rem 5rem; }
+    .method-grid { grid-template-columns: 1fr; }
+    .work-grid { grid-template-columns: 1fr; }
+    #about { grid-template-columns: 1fr; gap: 3rem; }
+    .about-right { padding-top: 0; }
+    .cs-body { grid-template-columns: 1fr; gap: 3rem; }
+    .pull-quote { padding: 3rem 1.25rem; }
+    #contact { padding: 5rem 1.25rem; }
+    footer { flex-direction: column; gap: 1rem; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div id="intro">
+  <div id="intro-logo">oogun.works</div>
+  <div id="intro-tagline"></div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <nav>
+    <a href="#hero" class="nav-logo">oogun.works</a>
+    <ul class="nav-links">
+      <li><a href="#framework">Framework</a></li>
+      <li><a href="#work">Work</a></li>
+      <li><a href="#about">About</a></li>
+    </ul>
+    <a href="#contact" class="nav-cta">Let's talk</a>
+  </nav>
+
+  <div class="mobile-nav">
+    <a href="#hero" class="mobile-nav-logo">oogun.works</a>
+    <div class="mobile-nav-right">
+      <a href="#contact" class="mobile-talk">Let's talk</a>
+      <ul class="mobile-nav-links">
+        <li><a href="#framework">Framework</a></li>
+        <li><a href="#work">Work</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <section id="hero">
+    <div id="hero-video-placeholder"></div>
+    <!-- swap placeholder for: <video id="hero-video" autoplay muted loop playsinline src="YOUR_VIDEO_URL.mp4"></video> -->
+    <div class="hero-inner">
+      <h1 class="hero-headline">Built for brands<br>with <span>something</span><br>to say.</h1>
+      <p class="hero-sub">We help startups find their footing, build with intention, and leave with the infrastructure to keep going.</p>
+      <a href="#contact" class="hero-cta">Let's work</a>
+    </div>
+  </section>
+
+  <!-- PULL QUOTE -->
+  <div class="pull-quote">
+    <p>The world is never short on ideas.<br><em>Execution is what keeps people stuck.</em></p>
+  </div>
+
+  <!-- FRAMEWORK -->
+  <section id="framework">
+    <div class="section-label">The methodology</div>
+    <div class="method-grid">
+      <div class="method-block">
+        <div class="method-num">01 — Understand</div>
+        <div class="method-title">You already have the vision.</div>
+        <div class="method-body">That part's yours.<br><br>What we do is help you figure out what's between you and it — whether that's an unclear path, a pivot you didn't see coming, or just needing someone to think it through with before you build.<br><br>We don't hand you a compass. We help you read the one you already have.</div>
+      </div>
+      <div class="method-block">
+        <div class="method-num">02 — Make</div>
+        <div class="method-title">This is where it gets built.</div>
+        <div class="method-body">Once we know what's needed, we get to work. No predetermined outputs, no service menu — just the right thing, made well, for what the moment actually calls for.<br><br>We don't hand off a prescription and disappear. We're in the room, at the table, seeing it through until it exists in the world the way it was supposed to.</div>
+      </div>
+      <div class="method-block">
+        <div class="method-num">03 — Measure</div>
+        <div class="method-title">The work is done.</div>
+        <div class="method-body">Now we make sure it lands the way it was supposed to.<br><br>We look at what happened, what moved, and what it means for what comes next. You leave knowing how to do this again — your way, on your terms, with or without us.<br><br>The goal was never dependency. It was capability.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WORK -->
+  <section id="work">
+    <div class="section-label">Selected work</div>
+    <div class="work-grid">
+      <a class="work-card" onclick="showCaseStudy('allude')">
+        <div class="work-card-tag">Speculative Design — Google × X</div>
+        <div class="work-card-title">Allude</div>
+        <div class="work-card-sub">A dual-screen AI device concept exploring ambient intelligence and contextual awareness.</div>
+        <div class="work-card-arrow">View project →</div>
+      </a>
+      <a class="work-card" onclick="showCaseStudy('heated')">
+        <div class="work-card-tag">Speculative Design — IKEA × Adobe</div>
+        <div class="work-card-title">Heated</div>
+        <div class="work-card-sub">A smart home creative ecosystem where design tools meet domestic life.</div>
+        <div class="work-card-arrow">View project →</div>
+      </a>
+      <a class="work-card" onclick="showCaseStudy('lolas')">
+        <div class="work-card-tag">Brand Strategy — Client Work</div>
+        <div class="work-card-title">Lola's Looks</div>
+        <div class="work-card-sub">Brand repositioning and creative strategy that drove a 57% revenue increase.</div>
+        <div class="work-card-arrow">View project →</div>
+      </a>
+      <a class="work-card" onclick="showCaseStudy('soulsight')">
+        <div class="work-card-tag">Speculative Design — IBM × Beats</div>
+        <div class="work-card-title">SoulSight</div>
+        <div class="work-card-sub">An emotional intelligence wearable at the intersection of data and feeling.</div>
+        <div class="work-card-arrow">View project →</div>
+      </a>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="about">
+    <div>
+      <div class="section-label">About</div>
+      <h2 class="about-headline">Creative intervention,<br>applied with intention.</h2>
+      <div class="about-body">
+        <p>Oogun is the Yoruba word for medicine. Works is exactly what it does.</p>
+        <p>The name was never accidental. Medicine doesn't presume to know your condition before it listens. It doesn't arrive with a predetermined fix. It meets you where you are, figures out what's actually needed, and sees the treatment through.</p>
+        <p>That's the practice.</p>
+        <blockquote class="about-quote">"Every project is an expansion of your brand's world building capability."</blockquote>
+      </div>
+    </div>
+    <div class="about-right">
+      <div class="about-stat">
+        <div class="about-stat-num">57%</div>
+        <div class="about-stat-label">Revenue increase delivered for a brand strategy client</div>
+      </div>
+      <div class="about-stat">
+        <div class="about-stat-num">35M</div>
+        <div class="about-stat-label">Members reached through co-led GTM campaign at Ulta Beauty</div>
+      </div>
+      <div class="about-stat">
+        <div class="about-stat-num">3</div>
+        <div class="about-stat-label">Speculative design concepts built end-to-end, from strategy to prototype</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="contact">
+    <div class="inner">
+      <h2>Ready to build something?</h2>
+      <p>Bring the vision. We'll figure out everything else together.</p>
+      <a href="mailto:hello@oogun.works" class="contact-cta">Start the conversation</a>
+    </div>
+  </section>
+
+  <footer>
+    <span>© 2026 Oogun.works</span>
+    <span>Creative intervention, applied with intention.</span>
+  </footer>
+
+</div>
+
+<!-- CASE STUDIES -->
+<div id="cs-allude" class="case-study-page">
+  <nav><a href="#" class="nav-logo" onclick="hideCaseStudy()">oogun.works</a><ul class="nav-links"><li><a href="#" onclick="hideCaseStudy()">← Back</a></li></ul><a href="#contact" class="nav-cta">Let's talk</a></nav>
+  <div class="cs-hero">
+    <a class="cs-back" onclick="hideCaseStudy()">← All work</a>
+    <div class="cs-tag">Speculative Design — Google × X</div>
+    <h1 class="cs-title">Allude<span>.</span></h1>
+    <p class="cs-desc">A dual-screen AI device concept exploring ambient intelligence, contextual awareness, and the future of how we interact with information.</p>
+  </div>
+  <div class="cs-body">
+    <div>
+      <div class="cs-section-label">The brief</div>
+      <p class="cs-text">What happens when the world's most ambitious search company meets the frontier of AI hardware? Allude was a speculative exploration of that question — a device concept designed to live at the edge of ambient and active intelligence.</p>
+      <div class="cs-section-label">The thinking</div>
+      <p class="cs-text">The concept centered on a dual-screen layout that separates passive context from active interaction. One surface always listening, learning, suggesting. The other responding only when called. The result is a device that respects attention while expanding capability.</p>
+      <div class="cs-section-label">What was built</div>
+      <p class="cs-text">Full interactive HTML prototype with dual-screen UI, shake mechanic, live weather API integration, and a custom Q&A system. Brand strategy, visual identity, and device UX designed end-to-end.</p>
+    </div>
+    <div>
+      <div class="cs-sidebar-item"><div class="cs-sidebar-label">Type</div><div class="cs-sidebar-val">Speculative Design</div></div>
+      <div class="cs-sidebar-item"><div class="cs-sidebar-label">Disciplines</div><div class="cs-sidebar-val">Brand Strategy, UX Design, Prototyping, Creative Direction</div></div>
+      <div class="cs-sidebar-item"><div class="cs-sidebar-label">Concept partners</div><div class="cs-sidebar-val">Google × X</div></div>
+      <div class="cs-sidebar-item"><div class="cs-sidebar-label">Collection</div><div class="cs-sidebar-val">Modern Blnd</div></div>
+    </div>
+  </div>
+  <footer><span>© 2026 Oogun.works</span><span><a href="#" onclick="hideCaseStudy()" style="color:var(--blue);text-decoration:none;">← Back to all work</a></span></footer>
+</div>
+
+<div id="cs-heated" class="case-study-page">
+  <nav><a href="#" class="nav-logo" onclick="hideCaseStudy()">oogun.works</a><ul class="nav-links"><li><a href="#" onclick="hideCaseStudy()">← Back</a></li></ul><a href="#contact" class="nav-cta">Let's talk</a></nav>
+  <div class="cs-hero">
+    <a class="cs-back" onclick="hideCaseStudy()">← All work</a>
+    <div class="cs-tag">Speculative Design — IKEA × Adobe</div>
+    <h1 class="cs-title">Heated<span>.</span></h1>
+    <p class="cs-desc">A smart home creative ecosystem where design tools meet domestic life — and creativity becomes part of how a space feels.</p>
+  </div>
+  <div class="cs-body">
+    <div>
+      <div class="cs-section-label">The brief</div>
+      <p class="cs-text">IKEA lives in the home. Adobe lives in the creative process. Heated asked: what if those two worlds collapsed into one? A speculative product line built around the idea that your living space and your creative practice don't have to be separate.</p>
+      <div class="cs-section-label">The thinking</div>
+      <p class="cs-text">The concept explored ambient creative prompts embedded in everyday objects — a lamp that shifts color temperature to match your mood board, a table surface that doubles as a canvas, a speaker that curates sound to your current project state.</p>
+      <div class="cs-section-label">What was built</div>
+      <p class="cs-text">Full interactive HTML prototype, brand strategy, product line naming architecture, and visual identity system. Designed as part of the Modern Blnd speculative collection.</p>
+    </div>
+    <div>
+      <div class="cs-sidebar-item"><div class="cs-sidebar-label">Type</div><div class="cs-sidebar-val">Speculative Design</div></div>
+      <div class="cs-sidebar-item"><div class="cs-sidebar-label">Disciplines</div><div class="cs-sidebar-val">Brand Strategy, Product Concepting, Creative Direction, Prototyping</div></div>
+      <div class="cs-sidebar-item"><div class="cs-sidebar-label">Concept partners</div><div class="cs-sidebar-val">IKEA × Adobe</div></div>
+      <div class="cs-sidebar-item"><div class="cs-sidebar-label">Collection</div><div class="cs-sidebar-val">Modern Blnd</div></div>
+    </div>
+  </div>
+  <footer><span>© 2026 Oogun.works</span><span><a href="#" onclick="hideCaseStudy()" style="color:var(--blue);text-decoration:none;">← Back to all work</a></span></footer>
+</div>
+
+<div id="cs-lolas" class="case-study-page">
+  <nav><a href="#" class="nav-logo" onclick="hideCaseStudy()">oogun.works</a><ul class="nav-links"><li><a href="#" onclick="hideCaseStudy()">← Back</a></li></ul><a href="#contact" class="nav-cta">Let's talk</a></nav>
+  <div class="cs-hero">
+    <a class="cs-back" onclick="hideCaseStudy()">← All work</a>
+    <div class="cs-tag">Brand Strategy — Client Work</div>
+    <h1 class="cs-title">Lola's<br><span>Looks.</span></h1>
+    <p class="cs-desc">Brand repositioning and creative strategy that drove a 57% revenue increase for an independent beauty brand.</p>
+  </div>
+  <div class="cs-body">
+    <div>
+      <div class="cs-section-label">The brief</div>
+      <p class="cs-text">A beauty brand with a loyal following but unclear positioning. The product was strong. The story wasn't landing. The ask was to figure out why — and fix it.</p>
+      <div class="cs-section-label">The thinking</div>
+      <p class="cs-text">The work started with understanding who was actually buying, not who the brand thought it was talking to. That gap was the whole problem. Once the real audience was centered, everything else — messaging, visual language, channel strategy — clicked into place.</p>
+      <div class="cs-section-label">The outcome</div>
+      <p class="cs-text">57% revenue increase following brand repositioning and creative strategy overhaul. The brand left with a clear point of view, a tightened visual identity, and the language to talk about itself the way its customers already did.</p>
+    </div>
+    <div>
+      <div class="cs-sidebar-item"><div class="cs-sidebar-label">Type</div><div class="cs-sidebar-val">Client Work</div></div>
+      <div class="cs-sidebar-item"><div class="cs-sidebar-label">Disciplines</div><div class="cs-sidebar-val">Brand Strategy, Repositioning, Creative Direction, Messaging</div></div>
+      <div class="cs-sidebar-item"><div class="cs-sidebar-label">Result</div><div class="cs-sidebar-val">57% revenue increase</div></div>
+      <div class="cs-sidebar-item"><div class="cs-sidebar-label">Industry</div><div class="cs-sidebar-val">Beauty</div></div>
+    </div>
+  </div>
+  <footer><span>© 2026 Oogun.works</span><span><a href="#" onclick="hideCaseStudy()" style="color:var(--blue);text-decoration:none;">← Back to all work</a></span></footer>
+</div>
+
+<div id="cs-soulsight" class="case-study-page">
+  <nav><a href="#" class="nav-logo" onclick="hideCaseStudy()">oogun.works</a><ul class="nav-links"><li><a href="#" onclick="hideCaseStudy()">← Back</a></li></ul><a href="#contact" class="nav-cta">Let's talk</a></nav>
+  <div class="cs-hero">
+    <a class="cs-back" onclick="hideCaseStudy()">← All work</a>
+    <div class="cs-tag">Speculative Design — IBM × Beats</div>
+    <h1 class="cs-title">Soul<span>Sight.</span></h1>
+    <p class="cs-desc">An emotional intelligence wearable at the intersection of data and feeling — where IBM's cognitive computing meets Beats' cultural resonance.</p>
+  </div>
+  <div class="cs-body">
+    <div>
+      <div class="cs-section-label">The brief</div>
+      <p class="cs-text">What if your headphones knew how you were feeling — not just what you were listening to? SoulSight explored the speculative territory between biometric data and emotional experience, asking what it means to build technology that actually meets you where you are.</p>
+      <div class="cs-section-label">The thinking</div>
+      <p class="cs-text">IBM brings the cognitive layer. Beats brings the cultural one. SoulSight sits at the seam — a wearable that reads emotional state through biometric signals and responds with curated audio environments, not just playlists.</p>
+      <div class="cs-section-label">What was built</div>
+      <p class="cs-text">Brand strategy, product concept, visual identity system, and interactive prototype. Designed as the third piece of the Modern Blnd speculative collection.</p>
+    </div>
+    <div>
+      <div class="cs-sidebar-item"><div class="cs-sidebar-label">Type</div><div class="cs-sidebar-val">Speculative Design</div></div>
+      <div class="cs-sidebar-item"><div class="cs-sidebar-label">Disciplines</div><div class="cs-sidebar-val">Brand Strategy, Wearable Concepting, Creative Direction, Identity Design</div></div>
+      <div class="cs-sidebar-item"><div class="cs-sidebar-label">Concept partners</div><div class="cs-sidebar-val">IBM × Beats</div></div>
+      <div class="cs-sidebar-item"><div class="cs-sidebar-label">Collection</div><div class="cs-sidebar-val">Modern Blnd</div></div>
+    </div>
+  </div>
+  <footer><span>© 2026 Oogun.works</span><span><a href="#" onclick="hideCaseStudy()" style="color:var(--blue);text-decoration:none;">← Back to all work</a></span></footer>
+</div>
+
+<script>
+  const intro = document.getElementById('intro');
+  const main = document.getElementById('main');
+  const taglineEl = document.getElementById('intro-tagline');
+
+  setTimeout(() => {
+    taglineEl.textContent = 'medicine works';
+    taglineEl.classList.add('typing');
+  }, 1200);
+
+  setTimeout(() => {
+    intro.classList.add('fade-out');
+    setTimeout(() => {
+      intro.style.display = 'none';
+      main.classList.add('visible');
+    }, 800);
+  }, 7800);
+
+  function showCaseStudy(id) {
+    main.style.display = 'none';
+    document.getElementById('cs-' + id).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  function hideCaseStudy() {
+    document.querySelectorAll('.case-study-page').forEach(p => p.classList.remove('active'));
+    main.style.display = 'block';
+    setTimeout(() => {
+      document.getElementById('work').scrollIntoView({ behavior: 'smooth' });
+    }, 50);
+  }
+</script>
+</body>
+</html>
