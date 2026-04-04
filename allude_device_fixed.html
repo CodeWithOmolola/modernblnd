@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Allude</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --blue:#1a72c4;
+  --blue-dark:#0d4a8a;
+  --border:rgba(255,255,255,0.12);
+  --dock-bg:#1a72c4;
+  --dock-btn:#0d4a8a;
+  --dock-btn-border:rgba(255,255,255,0.3);
+  --dock-input:rgba(255,255,255,0.15);
+}
+body{font-family:'DM Sans',sans-serif;background:#1a1a2e;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;}
+.device{width:580px;max-width:100%;height:380px;max-height:380px;min-height:380px;background:#0a0a0a;border-radius:18px;border:2px solid #2a2a2a;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,0.7),0 0 0 1px rgba(26,114,196,0.2);display:flex;flex-direction:column;}
+.statusbar{background:var(--blue);height:20px;min-height:20px;max-height:20px;flex-shrink:0;display:flex;justify-content:space-between;align-items:center;padding:15px 12px 12px 15px;font-family:'Space Mono',monospace;font-size:11px;color:rgba(255,255,255,0.85);letter-spacing:0.05em;}
+.status-brand{font-weight:700;color:white;}
+.screen{display:none;flex-direction:column;overflow:hidden;flex-shrink:0;}
+.screen.active{display:flex;}
+.viewer{height:215px;max-height:215px;min-height:215px;flex-shrink:0;overflow:hidden;position:relative;}
+.kbd-dock{height:165px;max-height:165px;min-height:165px;flex-shrink:0;background:var(--dock-bg);border-top:2px solid rgba(0,0,0,0.25);padding:7px 11px 8px;display:flex;gap:9px;align-items:flex-start;overflow:hidden;}
+.kw{flex:1;min-width:0;}
+.ib{background:var(--dock-input);border-radius:5px;padding:3px 9px;font-size:10px;color:white;min-height:22px;margin-bottom:4px;display:flex;align-items:center;word-break:break-all;}
+.cur{display:inline-block;width:1.5px;height:11px;background:white;animation:blink 1s infinite;vertical-align:middle;margin-left:1px;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+.kr{display:flex;gap:2px;margin-bottom:2px;justify-content:center;}
+.k{background:white;color:#111;border-radius:3px;width:33px;height:28px;font-size:11px;font-family:'DM Sans',sans-serif;font-weight:600;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background 0.1s,transform 0.08s;flex-shrink:0;user-select:none;}
+.k:active{transform:scale(0.9);}
+.k.wide{width:auto;padding:0 6px;flex:1;min-width:70px;}
+.k.gray{background:#b0c8e8;color:#1a3a6a;}
+.sc-col{display:flex;flex-direction:column;gap:5px;align-items:center;flex-shrink:0;}
+.dock-track{width:62px;height:44px;background:rgba(255,255,255,0.1);border-radius:6px;border:1px solid rgba(255,255,255,0.15);}
+.sbtn,.dock-circle{width:32px;height:32px;border-radius:50%;background:var(--dock-btn);border:1.5px solid var(--dock-btn-border);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background 0.15s,transform 0.1s;}
+.sbtn:hover,.dock-circle:hover{background:#0a3570;}
+.sbtn:active{transform:scale(0.92);}
+.sbtn svg,.dock-circle svg{width:13px;height:13px;fill:none;stroke:white;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.back-btn{position:absolute;top:7px;left:9px;z-index:20;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.2);color:rgba(255,255,255,0.8);border-radius:20px;padding:3px 9px;font-size:9px;font-family:'Space Mono',monospace;cursor:pointer;letter-spacing:0.08em;transition:background 0.2s;}
+.back-btn:hover{background:rgba(0,0,0,0.6);}
+.home-viewer{display:flex;width:100%;height:215px;max-height:215px;background:var(--blue);overflow:hidden;}
+.home-left{flex:1;padding:10px 10px 9px;border-right:1px solid var(--border);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;min-width:0;}
+.home-right{flex:1.35;padding:9px 10px 8px;display:flex;flex-direction:column;gap:6px;overflow:hidden;min-width:0;}
+.bubbles{display:flex;flex-direction:column;gap:5px;}
+.bubble{background:white;border-radius:11px 11px 11px 3px;padding:6px 8px;font-size:10px;color:#111;line-height:1.45;animation:bubblePop 0.3s ease both;}
+.bubble:nth-child(2){animation-delay:0.15s;}
+@keyframes bubblePop{from{opacity:0;transform:translateY(5px) scale(0.97);}to{opacity:1;transform:none;}}
+.bubble strong{color:var(--blue-dark);font-weight:600;}
+.bubble-route{background:#e8f0fe;border-radius:6px;padding:6px 7px;font-size:9px;color:var(--blue);cursor:pointer;display:flex;align-items:center;gap:4px;margin-top:3px;font-weight:500;transition:background 0.15s;}
+.bubble-route:hover{background:#cee0f5;}
+.bubble-route-img{width:25%;height:30px;object-fit:cover;}
+.bubble-time{font-size:9px;color:rgba(255,255,255,0.90);margin-top:2px;}
+.bird-wrap{display:flex;align-items:flex-end;gap:6px;margin-top:4px;}
+.bird-placeholder{width:42px;height:42px;border-radius:9px;background:rgba(255,255,255,0.10);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex-shrink:0;transition:transform 0.2s,background 0.2s;}
+.bird-placeholder:hover{transform:scale(1.08);background:rgba(255,255,255,0.22);}
+.bird-hint{font-size:9px;color:rgba(255,255,255,0.90);font-style:italic;line-height:1.3;}
+.section-label{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:0.18em;color:rgba(255,255,255,0.95);text-transform:uppercase;flex-shrink:0;}
+.notif-scene{perspective:400px;height:66px;flex-shrink:0;}
+.notif-cube{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform 0.7s cubic-bezier(0.4,0,0.2,1);}
+.notif-face{position:absolute;inset:0;background:#fff;border-radius:8px;padding:6px 8px;display:flex;gap:8px;align-items:center;backface-visibility:hidden;}
+.notif-face.back{transform:rotateX(180deg);}
+.notif-cube.flipped{transform:rotateX(-180deg);}
+.notif-icon{width:34px;height:34px;border-radius:7px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:17px;background:#e8f0fe;overflow:hidden;}
+.notif-icon img{width:100%;height:100%;object-fit:cover;}
+.notif-body{flex:1;min-width:0;}
+.notif-title{font-size:11px;font-weight:600;color:#111;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.notif-sub{font-size:9px;color:#111;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.notif-time{font-size:9px;color:#111;margin-top:5px;letter-spacing:0.03em;}
+.apps-row{display:flex;gap:5px;width:100%;flex-shrink:0;}
+.app-icon{flex:1;aspect-ratio:1/1;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform 0.15s,box-shadow 0.15s;border:1.5px solid rgba(255,255,255,0.2);overflow:hidden;background:#111;min-width:0;}
+.app-icon:hover{transform:scale(1.06);box-shadow:0 4px 20px rgba(0,0,0,0.5);}
+.app-icon:active{transform:scale(0.93);}
+.ux-viewer{display:flex;width:100%;height:215px;max-height:215px;background:var(--blue);position:relative;overflow:hidden;}
+.ov{position:absolute;inset:0;max-height:215px;background:rgba(10,40,95,0.97);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:15;opacity:0;pointer-events:none;transition:opacity 0.3s;overflow:hidden;}
+.ov.on{opacity:1;pointer-events:all;}
+.ring{width:52px;height:52px;border:3px solid rgba(255,255,255,0.5);border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:8px;}
+.ring.pop{animation:pop 0.2s ease;}
+@keyframes pop{0%{transform:scale(1);}50%{transform:scale(1.22);}100%{transform:scale(1);}}
+.sct{font-size:20px;color:white;font-family:'DM Sans',sans-serif;font-weight:700;}
+.scs{font-size:9px;color:rgba(255,255,255,0.65);margin-top:5px;text-align:center;line-height:1.5;max-width:165px;}
+.mpills{display:flex;gap:5px;margin-top:8px;}
+.mp{font-size:8px;border-radius:12px;padding:3px 8px;font-weight:600;border:1.5px solid rgba(255,255,255,0.2);color:rgba(255,255,255,0.3);font-family:'Space Mono',monospace;transition:all 0.25s;}
+.mp.on{border-color:white;color:white;background:rgba(255,255,255,0.18);}
+.askbtn{margin-top:11px;background:white;color:var(--blue);border:none;border-radius:20px;padding:6px 20px;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;opacity:0.3;pointer-events:none;transition:opacity 0.25s;}
+.askbtn.ready{opacity:1;pointer-events:all;}
+.cue{font-size:8px;color:rgba(255,255,255,0.32);margin-top:5px;font-style:italic;}
+.ux-left{flex:1;padding:9px 8px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:4px;overflow:hidden;min-width:0;}
+.tweet-stage{flex:1;position:relative;overflow:hidden;border-radius:7px;min-height:0;}
+.tc{position:absolute;inset:0;background:white;border-radius:7px;padding:7px 8px;display:flex;flex-direction:column;gap:2px;opacity:0;transform:translateY(11px);transition:opacity 0.5s ease,transform 0.5s ease;pointer-events:none;overflow:hidden;}
+.tc.vis{opacity:1;transform:translateY(0);}
+.tc.out{opacity:0;transform:translateY(-8px);}
+.th{font-size:8.5px;font-weight:600;color:var(--blue);display:flex;align-items:center;gap:3px;flex-shrink:0;}
+.th span{color:#777;font-weight:400;}
+.tb{font-size:9px;color:#222;line-height:1.38;flex:1;overflow:hidden;}
+.ti{width:100%;height:50px;object-fit:cover;border-radius:4px;margin-top:3px;flex-shrink:0;display:block;}
+.tf{font-size:8px;color:var(--blue);font-weight:500;cursor:pointer;background:#e8f0fe;border-radius:3px;padding:2px 5px;display:inline-block;margin-top:auto;align-self:flex-start;flex-shrink:0;}
+.ux-right{flex:1;padding:7px 8px 5px 9px;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+.ux-logo-right{font-family:'Space Mono',monospace;font-size:10px;font-weight:700;color:rgba(255,255,255,0.9);line-height:1.2;letter-spacing:0.04em;flex-shrink:0;margin-bottom:4px;}
+.cw{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;overflow-y:auto;overflow-x:hidden;min-height:0;scrollbar-width:none;padding-right:2px;}
+.cw::-webkit-scrollbar{display:none;}
+.msg{border-radius:9px;padding:5px 8px;font-size:9px;line-height:1.35;max-width:96%;transition:opacity 0.4s ease,transform 0.4s ease;opacity:0;transform:translateY(6px);flex-shrink:0;}
+.msg.show{opacity:1;transform:translateY(0);}
+.msg.fade{opacity:0;transform:translateY(-4px);}
+.mu{background:rgba(255,255,255,0.95);color:#111;align-self:flex-start;}
+.ma{background:rgba(255,255,255,0.22);color:white;align-self:flex-end;}
+.mq{background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.62);align-self:flex-end;font-style:italic;font-size:8.5px;}
+.mr{background:white;color:#111;align-self:flex-end;padding:5px 7px;}
+.rn{font-weight:700;font-size:9px;color:var(--blue);margin-bottom:2px;}
+.rs{font-size:8px;color:#444;line-height:1.38;margin-bottom:3px;}
+.rlinks{display:flex;flex-direction:column;gap:2px;}
+.rlink{font-size:7.5px;color:var(--blue);text-decoration:none;display:flex;align-items:center;gap:3px;border-top:1px solid #eee;padding-top:2px;}
+.rlink::before{content:'↗';font-size:7.5px;}
+.ux-sh{font-size:7.5px;color:rgba(255,255,255,0.32);text-align:center;padding:3px 0 0;font-style:italic;flex-shrink:0;}
+.sp-viewer{display:flex;width:100%;height:215px;max-height:215px;background:rgba(51,51,51,0.5);overflow:hidden;}
+.sp-left{flex:1;padding:10px;display:flex;flex-direction:column;align-items:center;border-right:1px solid #1a1a1a;overflow:hidden;}
+.sp-big-art{width:88px;height:88px;border-radius:8px;background:linear-gradient(135deg,#1DB954 0%,#191414 100%);display:flex;align-items:center;justify-content:center;font-size:34px;margin-bottom:8px;box-shadow:0 4px 16px rgba(0,0,0,0.5);overflow:hidden;flex-shrink:0;}
+.sp-big-art img{width:100%;height:100%;object-fit:cover;}
+.sp-song-name{font-size:10.5px;font-weight:700;color:white;text-align:center;margin-bottom:1px;}
+.sp-artist-name{font-size:8.5px;color:#aaa;text-align:center;margin-bottom:9px;}
+.sp-prog-wrap{width:100%;}
+.sp-bar{height:3px;background:#333;border-radius:3px;margin-bottom:3px;}
+.sp-bar-fill{height:100%;width:38%;background:#1DB954;border-radius:3px;transition:width 0.5s linear;}
+.sp-times{display:flex;justify-content:space-between;font-size:7px;color:#888;margin-bottom:9px;}
+.sp-ctrl{display:flex;align-items:center;justify-content:center;gap:9px;}
+.sp-c-btn{width:22px;height:22px;background:none;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.sp-c-btn svg{width:12px;height:12px;fill:#aaa;}
+.sp-c-play{width:32px;height:32px;background:#1DB954;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+.sp-c-play svg{width:12px;height:12px;fill:white;margin-left:2px;}
+.sp-right{flex:1;padding:8px;overflow-y:auto;}
+.sp-right::-webkit-scrollbar{display:none;}
+.sp-queue-label{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:0.18em;color:#888;margin-bottom:6px;}
+.sp-track{display:flex;align-items:center;gap:6px;padding:4px;border-radius:5px;cursor:pointer;transition:background 0.15s;margin-bottom:2px;}
+.sp-track:hover{background:#1a1a1a;}
+.sp-track.playing{background:#1a2a1a;}
+.sp-t-num{font-size:9px;color:#888;width:10px;text-align:center;flex-shrink:0;}
+.sp-t-art{width:24px;height:24px;border-radius:3px;flex-shrink:0;background:#222;display:flex;align-items:center;justify-content:center;font-size:11px;overflow:hidden;}
+.sp-t-art a{display:block;width:100%;height:100%;}
+.sp-t-art a img{width:100%;height:100%;object-fit:cover;display:block;}
+.sp-t-info{flex:1;min-width:0;}
+.sp-t-name{font-size:9px;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sp-t-artist{font-size:8.8px;color:#888;}
+.sp-t-dur{font-size:9px;color:#888;flex-shrink:0;}
+.sp-track.playing .sp-t-name{color:#1DB954;}
+.sp-track.playing .sp-t-num{color:#1DB954;}
+</style>
+</head>
+<body>
+<div class="device" id="device">
+  <div class="statusbar">
+    <span class="status-brand">ALLUDE</span>
+    <span id="status-time">12:00 PM</span>
+    <span>ᯤ ●●●</span>
+  </div>
+
+  <!-- HOME -->
+  <div id="home-screen" class="screen active">
+    <div class="viewer">
+      <div class="home-viewer">
+        <div class="home-left">
+          <div class="bubbles">
+            <div class="bubble">Hello! Today is <strong id="home-date">—</strong> and it's <strong id="home-weather">loading…</strong></div>
+            <div class="bubble">
+              On the calendar: <strong>Mary's Birthday Dinner @ 7pm at Gage &amp; Tollner</strong> 🎂
+              <div class="bubble-route" id="route-btn">
+                <img class="bubble-route-img" src='https://www.gearbrain.com/media-library/10-great-google-maps-tips.png?id=24426139&width=337&quality=50'>
+                Schedule route from Home 🠒 Gage &amp; Tollner
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="bubble-time" id="bubble-ts">—</div>
+            <div class="bird-wrap">
+              <div class="bird-placeholder" id="bird">
+                <img src="https://media.tenor.com/Bbaf7jFc3ZEAAAAj/twitter-png.gif" style="width:75%;height:auto;object-fit:contain;border-radius:8px;">
+              </div>
+              <div class="bird-hint">🠔 tap me to<br>ask allude</div>
+            </div>
+          </div>
+        </div>
+        <div class="home-right">
+          <div class="section-label">FOR YOU</div>
+          <div class="notif-scene">
+            <div class="notif-cube" id="notif-cube">
+              <div class="notif-face" id="notif-face-a">
+                <div class="notif-icon" id="notif-icon-a">📰</div>
+                <div class="notif-body">
+                  <div class="notif-title" id="notif-title-a">The New York Times</div>
+                  <div class="notif-sub" id="notif-sub-a">Keep up with the NYT on and off Twitter.</div>
+                  <div class="notif-time" id="notif-time-a">PINNED · 2 min ago</div>
+                </div>
+              </div>
+              <div class="notif-face back" id="notif-face-b">
+                <div class="notif-icon" id="notif-icon-b">🐦</div>
+                <div class="notif-body">
+                  <div class="notif-title" id="notif-title-b">X · Trending</div>
+                  <div class="notif-sub" id="notif-sub-b">"Allude" — 38K posts · AI device going viral.</div>
+                  <div class="notif-time" id="notif-time-b">TRENDING · now</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="section-label">APPS</div>
+          <div class="apps-row">
+            <div class="app-icon" id="spotify-btn" style="background:#191414;">
+              <svg viewBox="0 0 24 24" width="19" height="19"><circle cx="12" cy="12" r="12" fill="#1DB954"/><path fill="white" d="M17.9 10.9C14.7 9 9.35 8.8 6.3 9.75c-.5.15-1-.15-1.15-.6-.15-.5.15-1 .6-1.15 3.55-1.05 9.4-.85 13.1 1.35.45.25.6.85.35 1.3-.25.35-.85.5-1.3.25zm-.1 2.8c-.25.35-.7.5-1.05.25-2.7-1.65-6.8-2.15-9.95-1.15-.4.1-.85-.1-.95-.5-.1-.4.1-.85.5-.95 3.65-1.1 8.15-.55 11.25 1.35.3.15.45.65.2 1zm-1.2 2.75c-.2.3-.55.4-.85.2-2.35-1.45-5.3-1.75-8.8-.95-.35.1-.65-.15-.75-.45-.1-.35.15-.65.45-.75 3.8-.85 7.1-.5 9.7 1.1.35.15.4.55.25.85z"/></svg>
+            </div>
+            <div class="app-icon" id="app-x" style="background:#000;">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="white"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.736-8.857L1.254 2.25H8.08l4.253 5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            </div>
+            <div class="app-icon" id="app-tiktok" style="background:#010101;">
+              <svg viewBox="0 0 24 24" width="15" height="15"><path fill="#69C9D0" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.3 6.3 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.77a4.85 4.85 0 0 1-1.01-.08z"/><path fill="#EE1D52" d="M15.82 2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.3 6.3 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V6.69a4.83 4.83 0 0 0 3.77-4.69h-3.77z"/></svg>
+            </div>
+            <div class="app-icon" id="app-google" style="background:white;">
+              <svg viewBox="0 0 24 24" width="15" height="15"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.1c-.22-.66-.35-1.36-.35-2.1s.13-1.44.35-2.1V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="kbd-dock">
+      <div class="kw"><div id="home-kb"></div></div>
+      <div class="sc-col">
+        <div class="dock-track"></div>
+        <div class="dock-circle" style="opacity:0.4;cursor:default;"><svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg></div>
+        <div class="dock-circle" style="opacity:0.4;cursor:default;"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2" fill="rgba(255,255,255,0.5)" stroke="none"/></svg></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ASK ALLUDE -->
+  <div id="ux-screen" class="screen">
+    <div class="viewer" id="ux-viewer-el">
+      <button class="back-btn" id="ux-back">🠔</button>
+      <div class="ov" id="ov">
+        <div class="ring" id="ring">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+        </div>
+        <div class="sct" id="sct">× 0</div>
+        <div class="scs" id="scs">hit the shake button below to count</div>
+        <div class="mpills"><div class="mp" id="p2">× 2 = X insights</div><div class="mp" id="p3">× 3 = Google facts</div></div>
+        <button class="askbtn" id="askbtn">Ask Allude</button>
+        <div class="cue" id="cue">keep going ↓</div>
+      </div>
+      <div class="ux-viewer">
+        <div class="ux-left"><div class="tweet-stage" id="ts"></div></div>
+        <div class="ux-right">
+          <div class="ux-logo-right">ASK<br>ALLUDE</div>
+          <div class="cw" id="cw"></div>
+          <div class="ux-sh">shake or type to ask ↑</div>
+        </div>
+      </div>
+    </div>
+    <div class="kbd-dock">
+      <div class="kw">
+        <div class="ib"><span id="kbt"></span><span class="cur"></span></div>
+        <div id="kb"></div>
+      </div>
+      <div class="sc-col">
+        <div class="dock-track"></div>
+        <button class="sbtn" id="shakeBtn"><svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg></button>
+        <button class="sbtn" id="sendBtn"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SPOTIFY -->
+  <div id="spotify-screen" class="screen">
+    <div class="viewer">
+      <button class="back-btn" id="sp-back">🠔</button>
+      <div class="sp-viewer">
+        <div class="sp-left">
+          <div class="sp-big-art"><img id="sp-big-img" src="https://i.scdn.co/image/ab67616d0000b273a5a9dd422431d2b9ae96e64b" onerror="this.style.display='none'" alt="Album Art"></div>
+          <div class="sp-song-name" id="sp-song-name">State of Independence</div>
+          <div class="sp-artist-name">Donna Summer</div>
+          <div class="sp-prog-wrap">
+            <div class="sp-bar"><div class="sp-bar-fill" id="sp-fill"></div></div>
+            <div class="sp-times"><span id="sp-cur">1:27</span><span id="sp-total">3:56</span></div>
+          </div>
+          <div class="sp-ctrl">
+            <button class="sp-c-btn" id="sp-prev"><svg viewBox="0 0 24 24"><path d="M19 20L9 12l10-8v16z"/><line x1="5" y1="19" x2="5" y2="5" stroke="#aaa" stroke-width="2" stroke-linecap="round"/></svg></button>
+            <button class="sp-c-btn sp-c-play" id="sp-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3" fill="white"/></svg></button>
+            <button class="sp-c-btn" id="sp-next"><svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8V4z"/><line x1="19" y1="5" x2="19" y2="19" stroke="#aaa" stroke-width="2" stroke-linecap="round"/></svg></button>
+          </div>
+        </div>
+        <div class="sp-right">
+          <div class="sp-queue-label">DONNA SUMMER · QUEUE</div>
+          <div class="sp-track" data-idx="1" data-dur="298" data-title="Hot Stuff"><div class="sp-t-num">1</div><div class="sp-t-art"><img src="https://lede-admin.stereogum.com/wp-content/uploads/sites/64/2020/02/Donna-Summer-Hot-Stuff-1580762732.jpg" style="width:100%;height:100%;object-fit:cover;display:block;" alt=""></div><div class="sp-t-info"><div class="sp-t-name">Hot Stuff</div><div class="sp-t-artist">Donna Summer</div></div><div class="sp-t-dur">4:58</div></div>
+          <div class="sp-track" data-idx="2" data-dur="298" data-title="Bad Girls"><div class="sp-t-num">2</div><div class="sp-t-art"><img src="https://i.scdn.co/image/ab67616d0000b2730c3a44d76807bef665eacfa3" style="width:100%;height:100%;object-fit:cover;display:block;" alt=""></div><div class="sp-t-info"><div class="sp-t-name">Bad Girls</div><div class="sp-t-artist">Donna Summer</div></div><div class="sp-t-dur">4:58</div></div>
+          <div class="sp-track" data-idx="3" data-dur="223" data-title="Last Dance"><div class="sp-t-num">3</div><div class="sp-t-art"><img src="https://upload.wikimedia.org/wikipedia/en/7/7e/Last_Dance_-_Donna_Summer.jpg" style="width:100%;height:100%;object-fit:cover;display:block;" alt=""></div><div class="sp-t-info"><div class="sp-t-name">Last Dance</div><div class="sp-t-artist">Donna Summer</div></div><div class="sp-t-dur">3:43</div></div>
+          <div class="sp-track" data-idx="4" data-dur="351" data-title="I Feel Love"><div class="sp-t-num">4</div><div class="sp-t-art"><img src="https://i.scdn.co/image/ab67616d0000b2731c3465800b6c039e4b18adad" style="width:100%;height:100%;object-fit:cover;display:block;" alt=""></div><div class="sp-t-info"><div class="sp-t-name">I Feel Love</div><div class="sp-t-artist">Donna Summer</div></div><div class="sp-t-dur">5:51</div></div>
+          <div class="sp-track" data-idx="5" data-dur="321" data-title="On the Radio"><div class="sp-t-num">5</div><div class="sp-t-art"><img src="https://i.scdn.co/image/ab67616d0000b27308e6bf22c16e5b47c2d9c467" style="width:100%;height:100%;object-fit:cover;display:block;" alt=""></div><div class="sp-t-info"><div class="sp-t-name">On the Radio</div><div class="sp-t-artist">Donna Summer</div></div><div class="sp-t-dur">5:21</div></div>
+          <div class="sp-track" data-idx="6" data-dur="523" data-title="MacArthur Park"><div class="sp-t-num">6</div><div class="sp-t-art"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTTFKRL0MNRxOuILRNxHMOud62FU934G_hkxg&s" style="width:100%;height:100%;object-fit:cover;display:block;" alt=""></div><div class="sp-t-info"><div class="sp-t-name">MacArthur Park</div><div class="sp-t-artist">Donna Summer</div></div><div class="sp-t-dur">8:43</div></div>
+          <div class="sp-track" data-idx="7" data-dur="269" data-title="She Works Hard for the Money"><div class="sp-t-num">7</div><div class="sp-t-art"><img src="https://i.scdn.co/image/ab67616d0000b273b33c99d166f15236efd104e6" style="width:100%;height:100%;object-fit:cover;display:block;" alt=""></div><div class="sp-t-info"><div class="sp-t-name">She Works Hard for the Money</div><div class="sp-t-artist">Donna Summer</div></div><div class="sp-t-dur">4:29</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="kbd-dock" id="sp-dock-wrap">
+      <div class="kw"><div id="sp-kb"></div></div>
+      <div class="sc-col">
+        <div class="dock-track"></div>
+        <div class="dock-circle" style="opacity:0.4;cursor:default;"><svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg></div>
+        <div class="dock-circle" style="opacity:0.4;cursor:default;"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2" fill="rgba(255,255,255,0.5)" stroke="none"/></svg></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- X -->
+  <div id="x-screen" class="screen">
+    <div class="viewer" style="background:#000;">
+      <button class="back-btn" id="x-back" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.15);color:rgba(255,255,255,0.7);">←</button>
+      <div style="width:100%;height:100%;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="white"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.736-8.857L1.254 2.25H8.08l4.253 5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+        <div style="font-family:'DM Sans',sans-serif;font-size:13px;font-weight:700;color:white;">Sign in to X</div>
+        <div style="width:100%;max-width:220px;background:#162d50;border:1px solid #333;border-radius:6px;padding:7px 10px;"><div style="font-size:7px;color:#888;font-family:'DM Sans',sans-serif;margin-bottom:2px;">Phone, email, or username</div><div style="height:10px;"></div></div>
+        <div style="width:100%;max-width:220px;background:#162d50;border:1px solid #333;border-radius:6px;padding:7px 10px;"><div style="font-size:7px;color:#888;font-family:'DM Sans',sans-serif;margin-bottom:2px;">Password</div><div style="height:10px;"></div></div>
+        <div style="width:100%;max-width:220px;background:white;border-radius:20px;padding:7px;text-align:center;font-size:11px;font-weight:700;color:#000;font-family:'DM Sans',sans-serif;cursor:pointer;">Sign in</div>
+        <div style="font-size:8px;color:#1d9bf0;font-family:'DM Sans',sans-serif;cursor:pointer;">Forgot password?</div>
+        <div style="font-size:8px;color:#555;font-family:'DM Sans',sans-serif;">Don't have an account? <span style="color:#1d9bf0;cursor:pointer;">Sign up</span></div>
+      </div>
+    </div>
+    <div class="kbd-dock" style="background:#000;border-top:1px solid #222;">
+      <div class="kw"><div id="x-kb"></div></div>
+      <div class="sc-col">
+        <div class="dock-track" style="background:rgba(255,255,255,0.06);border-color:#222;"></div>
+        <div class="dock-circle" style="opacity:0.4;cursor:default;background:#111;border-color:#333;"><svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg></div>
+        <div class="dock-circle" style="opacity:0.4;cursor:default;background:#111;border-color:#333;"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2" fill="rgba(255,255,255,0.4)" stroke="none"/></svg></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIKTOK -->
+  <div id="tiktok-screen" class="screen">
+    <div class="viewer" style="background:#010101;">
+      <button class="back-btn" id="tiktok-back" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.12);color:rgba(255,255,255,0.7);">←</button>
+      <div style="width:100%;height:100%;background:#010101;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px;">
+        <svg viewBox="0 0 24 24" width="28" height="28"><path fill="#69C9D0" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.3 6.3 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.77a4.85 4.85 0 0 1-1.01-.08z"/><path fill="#EE1D52" d="M15.82 2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.3 6.3 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V6.69a4.83 4.83 0 0 0 3.77-4.69h-3.77z"/></svg>
+        <div style="font-family:'DM Sans',sans-serif;font-size:13px;font-weight:700;color:white;">Log in to TikTok</div>
+        <div style="width:100%;max-width:200px;display:flex;flex-direction:column;gap:6px;">
+          <div style="border:1px solid #333;border-radius:4px;padding:6px 10px;display:flex;align-items:center;gap:8px;cursor:pointer;"><span style="font-size:11px;">📱</span><span style="font-size:9px;color:white;font-family:'DM Sans',sans-serif;">Use phone / email / username</span></div>
+          <div style="border:1px solid #333;border-radius:4px;padding:6px 10px;display:flex;align-items:center;gap:8px;cursor:pointer;"><svg viewBox="0 0 24 24" width="11" height="11"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.1c-.22-.66-.35-1.36-.35-2.1s.13-1.44.35-2.1V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg><span style="font-size:9px;color:white;font-family:'DM Sans',sans-serif;">Continue with Google</span></div>
+          <div style="border:1px solid #333;border-radius:4px;padding:6px 10px;display:flex;align-items:center;gap:8px;cursor:pointer;"><svg viewBox="0 0 24 24" width="11" height="11" fill="white"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.736-8.857L1.254 2.25H8.08l4.253 5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span style="font-size:9px;color:white;font-family:'DM Sans',sans-serif;">Continue with X</span></div>
+        </div>
+        <div style="font-size:7.5px;color:#555;font-family:'DM Sans',sans-serif;">Don't have an account? <span style="color:#EE1D52;cursor:pointer;">Sign up</span></div>
+      </div>
+    </div>
+    <div class="kbd-dock" style="background:#010101;border-top:1px solid #1a1a1a;">
+      <div class="kw"><div id="tiktok-kb"></div></div>
+      <div class="sc-col">
+        <div class="dock-track" style="background:rgba(255,255,255,0.05);border-color:#1a1a1a;"></div>
+        <div class="dock-circle" style="opacity:0.4;cursor:default;background:#111;border-color:#222;"><svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg></div>
+        <div class="dock-circle" style="opacity:0.4;cursor:default;background:#111;border-color:#222;"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2" fill="rgba(255,255,255,0.4)" stroke="none"/></svg></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GOOGLE -->
+  <div id="google-screen" class="screen">
+    <div class="viewer" style="background:#fff;">
+      <button class="back-btn" id="google-back" style="background:rgba(0,0,0,0.06);border-color:rgba(0,0,0,0.12);color:#444;">←</button>
+      <div style="width:100%;height:100%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;">
+        <div style="display:flex;align-items:center;gap:1px;">
+          <span style="font-size:22px;font-family:Arial,sans-serif;color:#4285F4;">G</span><span style="font-size:22px;font-family:Arial,sans-serif;color:#EA4335;">o</span><span style="font-size:22px;font-family:Arial,sans-serif;color:#FBBC05;">o</span><span style="font-size:22px;font-family:Arial,sans-serif;color:#4285F4;">g</span><span style="font-size:22px;font-family:Arial,sans-serif;color:#34A853;">l</span><span style="font-size:22px;font-family:Arial,sans-serif;color:#EA4335;">e</span>
+        </div>
+        <div style="width:100%;max-width:260px;border:1px solid #dfe1e5;border-radius:20px;padding:7px 14px;display:flex;align-items:center;gap:8px;box-shadow:0 1px 4px rgba(0,0,0,0.08);">
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#9aa0a6" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <div style="flex:1;height:12px;"></div>
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#4285F4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <div style="background:#f8f9fa;border:1px solid #f8f9fa;border-radius:4px;padding:6px 12px;font-size:9px;color:#3c4043;font-family:Arial,sans-serif;cursor:pointer;">Google Search</div>
+          <div style="background:#f8f9fa;border:1px solid #f8f9fa;border-radius:4px;padding:6px 12px;font-size:9px;color:#3c4043;font-family:Arial,sans-serif;cursor:pointer;">I'm Feeling Lucky</div>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:4px;">
+          <span style="font-size:7.5px;color:#70757a;font-family:Arial,sans-serif;cursor:pointer;">About</span>
+          <span style="font-size:7.5px;color:#70757a;font-family:Arial,sans-serif;cursor:pointer;">Store</span>
+          <span style="font-size:7.5px;color:#70757a;font-family:Arial,sans-serif;cursor:pointer;">Gmail</span>
+          <span style="font-size:7.5px;color:#70757a;font-family:Arial,sans-serif;cursor:pointer;">Images</span>
+        </div>
+      </div>
+    </div>
+    <div class="kbd-dock" style="background:#f1f3f4;border-top:1px solid #dfe1e5;">
+      <div class="kw"><div id="google-kb"></div></div>
+      <div class="sc-col">
+        <div class="dock-track" style="background:rgba(0,0,0,0.06);border-color:#dfe1e5;"></div>
+        <div class="dock-circle" style="opacity:0.5;cursor:default;background:#dadce0;border-color:#bdc1c6;"><svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="#444"/></svg></div>
+        <div class="dock-circle" style="opacity:0.5;cursor:default;background:#dadce0;border-color:#bdc1c6;"><svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2" fill="#444" stroke="none"/></svg></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+
+function updateTime(){const n=new Date();let h=n.getHours(),m=n.getMinutes();const ap=h>=12?'PM':'AM';h=h%12||12;document.getElementById('status-time').textContent=h+':'+(m<10?'0'+m:m)+' '+ap;}
+updateTime();setInterval(updateTime,30000);
+
+(function(){
+  const now=new Date();
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('home-date').textContent=days[now.getDay()]+', '+months[now.getMonth()]+' '+now.getDate();
+  const h=now.getHours(),mi=now.getMinutes(),ap=h>=12?'PM':'AM',hh=h%12||12;
+  document.getElementById('bubble-ts').textContent='Today · '+hh+':'+(mi<10?'0'+mi:mi)+' '+ap;
+  function weatherFeel(code,temp,hour){
+    if(code===0||code===1){return hour<12?'crisp':'sunny';}
+    if(code===2)return 'partly cloudy';
+    if(code===3)return 'overcast';
+    if(code===45)return 'foggy';
+    if(code===51||code===53||code===61||code===63||code===80)return 'rainy';
+    if(code===71||code===73||code===75)return 'snowy';
+    if(code===95||code===96||code===99)return 'stormy';
+    if(temp>=85)return 'warm';
+    if(temp<=32)return 'freezing';
+    return hour<12?'crisp':'mild';
+  }
+  fetch('https://ipapi.co/json/').then(r=>r.json()).then(geo=>{
+    return fetch('https://api.open-meteo.com/v1/forecast?latitude='+geo.latitude+'&longitude='+geo.longitude+'&current_weather=true&temperature_unit=fahrenheit').then(r=>r.json()).then(wx=>{
+      const temp=Math.round(wx.current_weather.temperature);
+      const feel=weatherFeel(wx.current_weather.weathercode,temp,new Date().getHours());
+      document.getElementById('home-weather').textContent='a '+feel+' '+temp+'° in '+(geo.city||'your city');
+    });
+  }).catch(()=>{
+    const feels=['still','quiet','quiet','quiet','quiet','quiet','crisp','crisp','bright','bright','bright','warm','warm','warm','bright','bright','golden','golden','golden','still','still','still','still','still'];
+    document.getElementById('home-weather').textContent='a '+feels[new Date().getHours()]+' one in your city';
+  });
+})();
+
+/* ── SHARED KEYBOARD BUILDER ── */
+const kbRows=[['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l'],['⇧','z','x','c','v','b','n','m','⌫'],['123','space','↵']];
+
+function buildStaticKB(containerId,keyColor,keyTextColor,grayColor,grayTextColor){
+  const el=document.getElementById(containerId);
+  if(!el)return;
+  el.innerHTML='';
+  kbRows.forEach(keys=>{
+    const row=document.createElement('div');row.className='kr';
+    keys.forEach(k=>{
+      const btn=document.createElement('div');btn.className='k';btn.textContent=k;
+      if(k==='space')btn.classList.add('wide');
+      if(['⇧','⌫','123','↵'].includes(k)){
+        btn.classList.add('gray');
+        if(grayColor)btn.style.background=grayColor;
+        if(grayTextColor)btn.style.color=grayTextColor;
+      } else {
+        if(keyColor)btn.style.background=keyColor;
+        if(keyTextColor)btn.style.color=keyTextColor;
+      }
+      row.appendChild(btn);
+    });
+    el.appendChild(row);
+  });
+}
+
+buildStaticKB('home-kb');
+buildStaticKB('sp-kb','#e8e8e8','#111','#b0b0b0','#444');
+buildStaticKB('x-kb','#1a1a1a','#eee','#0a0a0a','#888');
+buildStaticKB('tiktok-kb','#1a1a1a','#eee','#0a0a0a','#888');
+buildStaticKB('google-kb','#fff','#111','#dadce0','#444');
+
+document.getElementById('route-btn').addEventListener('click',()=>window.open('https://www.google.com/maps/dir/Home/Gage+%26+Tollner,+Brooklyn,+NY','_blank'));
+
+(function(){
+  const notifs=[
+    {icon:'https://i.scdn.co/image/ab67616d0000b273229c1d98fc3cc97dc0728972',title:'Donna Summer',sub:'State of Independence is now playing on Spotify.',time:'NOW PLAYING'},
+    {icon:'https://images.seeklogo.com/logo-png/39/1/new-york-times-logo-png_seeklogo-390509.png',title:'The New York Times',sub:'Keep up with the NYT on and off Twitter.',time:'PINNED · 2 min ago'},
+    {icon:'https://play-lh.googleusercontent.com/nU7cR1FDCZW5HzfpenIl2g8otD04YukGH1frGO5RDRGM75Dzm4aIo2XOKQh3maWtsySzOAFx84kCj9ZEyfUF',title:'Reminder',sub:"Mary's Birthday Dinner — 7pm at Gage & Tollner.",time:'TODAY · 3 hrs away'},
+    {icon:'https://img.freepik.com/premium-vector/x-new-social-network-black-app-icon-twitter-rebranded-as-x-twitter-s-logo-was-changed_277909-568.jpg?semt=ais_incoming&w=740&q=80',title:'X · Trending',sub:'"Allude" — 38K posts · AI device going viral.',time:'TRENDING · now'},
+  ];
+  let idx=0,flipped=false;
+  const cube=document.getElementById('notif-cube');
+  function setFace(face,n){
+    face.querySelector('.notif-icon').innerHTML='<img src="'+n.icon+'" style="width:100%;height:100%;object-fit:cover;border-radius:5px;">';
+    face.querySelector('.notif-title').textContent=n.title;
+    face.querySelector('.notif-sub').textContent=n.sub;
+    face.querySelector('.notif-time').textContent=n.time;
+  }
+  setFace(document.getElementById('notif-face-a'),notifs[0]);
+  setInterval(()=>{
+    idx=(idx+1)%notifs.length;
+    if(!flipped){setFace(document.getElementById('notif-face-b'),notifs[idx]);cube.classList.add('flipped');}
+    else{setFace(document.getElementById('notif-face-a'),notifs[idx]);cube.classList.remove('flipped');}
+    flipped=!flipped;
+  },3500);
+})();
+
+document.getElementById('bird').addEventListener('click',()=>{showScreen('ux-screen');initUX();});
+document.getElementById('ux-back').addEventListener('click',()=>{showScreen('home-screen');resetUX();});
+document.getElementById('spotify-btn').addEventListener('click',()=>showScreen('spotify-screen'));
+document.getElementById('sp-back').addEventListener('click',()=>showScreen('home-screen'));
+document.getElementById('x-back').addEventListener('click',()=>showScreen('home-screen'));
+document.getElementById('tiktok-back').addEventListener('click',()=>showScreen('home-screen'));
+document.getElementById('google-back').addEventListener('click',()=>showScreen('home-screen'));
+document.getElementById('app-x').addEventListener('click',()=>showScreen('x-screen'));
+document.getElementById('app-tiktok').addEventListener('click',()=>showScreen('tiktok-screen'));
+document.getElementById('app-google').addEventListener('click',()=>showScreen('google-screen'));
+
+/* ── SPOTIFY ── */
+(function(){
+  const tracks=[...document.querySelectorAll('.sp-track')];
+  let currentIdx=0,spPlaying=false,spProgress=0,spInterval=null;
+  let audioCtx=null,osc=null;
+  function fmt(s){s=Math.floor(s);return Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60;}
+  function setActive(idx){
+    currentIdx=idx;
+    tracks.forEach((t,i)=>{t.classList.toggle('playing',i===idx);const n=t.querySelector('.sp-t-num');if(n)n.textContent=i===idx?'▶':(i+1);});
+    document.getElementById('sp-song-name').textContent=tracks[idx].dataset.title||'';
+    document.getElementById('sp-total').textContent=fmt(parseInt(tracks[idx].dataset.dur)||240);
+    spProgress=0;
+    document.getElementById('sp-fill').style.width='0%';
+    document.getElementById('sp-cur').textContent='0:00';
+  }
+  function startAudio(){try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(osc){osc.stop();osc=null;}const g=audioCtx.createGain();g.gain.setValueAtTime(0.035,audioCtx.currentTime);g.connect(audioCtx.destination);osc=audioCtx.createOscillator();osc.type='sine';osc.frequency.setValueAtTime(196,audioCtx.currentTime);osc.connect(g);osc.start();}catch(e){}}
+  function stopAudio(){try{if(osc){osc.stop();osc=null;}}catch(e){}}
+  function startProgress(){
+    if(spInterval)clearInterval(spInterval);
+    const dur=parseInt(tracks[currentIdx].dataset.dur)||240;
+    spInterval=setInterval(()=>{
+      if(!spPlaying)return;
+      spProgress=Math.min(spProgress+(100/(dur*10)),100);
+      document.getElementById('sp-fill').style.width=spProgress+'%';
+      document.getElementById('sp-cur').textContent=fmt((spProgress/100)*dur);
+      if(spProgress>=100){clearInterval(spInterval);if(currentIdx<tracks.length-1){setActive(currentIdx+1);if(spPlaying)startProgress();}else{spPlaying=false;updateBtn();}}
+    },100);
+  }
+  function updateBtn(){document.getElementById('sp-play-btn').innerHTML=spPlaying?'<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" fill="white"/><rect x="14" y="4" width="4" height="16" fill="white"/></svg>':'<svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3" fill="white"/></svg>';}
+  document.getElementById('sp-play-btn').addEventListener('click',()=>{spPlaying=!spPlaying;updateBtn();if(spPlaying){startAudio();startProgress();}else{stopAudio();if(spInterval)clearInterval(spInterval);}});
+  document.getElementById('sp-next').addEventListener('click',()=>{if(currentIdx<tracks.length-1){setActive(currentIdx+1);if(spPlaying)startProgress();}});
+  document.getElementById('sp-prev').addEventListener('click',()=>{if(currentIdx>0){setActive(currentIdx-1);if(spPlaying)startProgress();}});
+  tracks.forEach((t,i)=>{t.addEventListener('click',function(){setActive(i);if(!spPlaying){spPlaying=true;updateBtn();startAudio();}startProgress();});});
+})();
+
+/* ── ASK ALLUDE ── */
+let uxInitialized=false;
+function resetUX(){
+  uxInitialized=false;
+  ['cw','ts','kb'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML='';});
+  const kbt=document.getElementById('kbt');if(kbt)kbt.textContent='';
+  const ov=document.getElementById('ov');if(ov)ov.classList.remove('on');
+}
+
+function initUX(){
+  if(uxInitialized)return;
+  uxInitialized=true;
+  const tweets=[
+    {h:'@beyoncegarden',s:'· 2m',b:'even APPLE MUSIC knows beyoncé\'s best work is lemonade, ICONIC 😭😭😭',img:'https://i.redd.it/yhzrkxdnxy1d1.jpeg'},
+    {h:'@cnn',s:'· 1d',b:'French authorities arrested two more suspects over a foiled attack on Bank of America\'s Paris offices.',img:'https://pbs.twimg.com/media/HElPlS1XMAAWGv2?format=jpg&name=small'},
+    {h:'@techfeed_x',s:'· 18m',b:'Google x X collab for a device that speaks Gen Z? About time. #Allude #AI',img:'https://res.cloudinary.com/djmffrvpg/image/upload/v1774789712/Allude-DE-Profile_pwmmol.png'},
+    {h:'@ambientshift',s:'· 24m',b:'The future of AI is ambient, not screen-based. Shake to ask is the natural next step 🤝',img:null},
+    {h:'@forbestech',s:'· 3h',b:'Why the next trillion-dollar hardware category won\'t look like a phone. Hint: it fits in your pocket.',img:null},
+  ];
+  const quips=['ooh good one, pulling the threads…','let me shake on that real quick ✦','said the quiet part loud. one sec.','checking the cultural temperature…','interesting. give me a moment.','the internet has thoughts on this.','oh, I actually know this one.','asking my sources…'];
+  function rq(){return quips[Math.floor(Math.random()*quips.length)];}
+  const xR=["X is obsessed right now — 'Allude' has 38K posts in 6 hours 🔥","Social pulse: 94% of X users want ambient AI, not another screen.","Top sentiment on X: people want tech that feels human, not a help desk.","X data: Gen Z's #1 complaint about AI is that it doesn't 'get the vibe'.","Trending: Google × X collab — 'the device that replaces doomscrolling'.","38K posts. The word they keep using? *Finally.*"];
+  const gR=[
+    {n:'Ambient Computing',s:'A paradigm where computing is embedded in everyday objects, removing the need for screens.',links:[{t:'Ambient Intelligence — MIT Media Lab',u:'https://www.media.mit.edu'},{t:'Weiser — "The Computer for the 21st Century"',u:'https://www.scientificamerican.com'}]},
+    {n:'Gen Z & Social Media as Information Source',s:'72% of Gen Z use social media as their primary news source. TikTok surpassed Google as a search engine for ages 18–24 in 2023.',links:[{t:'Pew Research Center — Gen Z Media Use 2024',u:'https://www.pewresearch.org'},{t:'Bloomberg — TikTok vs Google Search',u:'https://www.bloomberg.com'}]},
+    {n:'Magic 8 Ball — Design Heritage',s:'Invented in 1950. The shake-to-answer model has remained culturally intuitive for 75 years — never once updated.',links:[{t:'Smithsonian — Magic 8 Ball History',u:'https://www.smithsonianmag.com'},{t:'Interaction Design Foundation — Physical Metaphors',u:'https://www.interaction-design.org'}]},
+    {n:'Wearables Market 2024–2028',s:'Smart wearable devices projected to reach $380B by 2028. AI-native hardware is the fastest-growing subcategory.',links:[{t:'Grand View Research — Wearable Market',u:'https://www.grandviewresearch.com'},{t:'CB Insights — AI Hardware Landscape',u:'https://www.cbinsights.com'}]},
+  ];
+  const tQA=[
+    {q:'why shake',quip:"the tea is this —",a:{t:'plain',v:"Because tapping is transactional. Shaking is a *ritual*. The Magic 8 Ball worked for 70 years not because it was accurate — but because the gesture gave you permission to trust the answer. Allude steals that."}},
+    {q:'how does',quip:"okay so —",a:{t:'plain',v:"Shake twice: real-time X social data — what people are saying, trending, feeling. Shake three times: Google knowledge base for facts. Or just type."}},
+    {q:'what makes',quip:"glad you asked —",a:{t:'plain',v:"Every AI assistant talks *at* you. Allude treats social media as a legitimate information layer. It asks 'what are people saying?' alongside 'what's true?'"}},
+    {q:'who is this for',quip:"real answer?",a:{t:'rich',n:'Digital natives, 18–38',s:"People who open X before they open their eyes. Who already treat a trending tweet as a primary source. Allude makes that instinct *intentional* instead of compulsive.",links:[]}},
+    {q:'why google',quip:"two-word answer: trust infrastructure.",a:{t:'rich',n:'Google × X',s:"Google: 25 years of knowledge graph infrastructure. X: real-time cultural pulse. One answers 'what's true.' The other: 'what are people saying.' Allude is the first device that needs both.",links:[{t:'Google Knowledge Graph',u:'https://developers.google.com'},{t:'X Real-Time Data API',u:'https://developer.twitter.com'}]}},
+    {q:'price',quip:"it's not cheap, but it's not trying to be —",a:{t:'plain',v:"$199–249. Google Store and X Blue bundle. Premium positioning intentional — this isn't a gadget, it's a daily ritual object."}},
+    {q:'market',quip:"4.9 billion reasons —",a:{t:'rich',n:'4.9 billion social media users',s:"No device has bridged passive content consumption with intelligent assistance in a social-native format. Not a feature gap — a category gap.",links:[{t:'DataReportal — Global Social Media Stats',u:'https://datareportal.com'},{t:'eMarketer — AI Device Adoption',u:'https://www.emarketer.com'}]}},
+    {q:'magic 8',quip:"okay the magic 8 ball thing is a whole thing —",a:{t:'rich',n:'Nostalgia as Interface Design',s:"The Magic 8 Ball works because everyone already knows how to use it. No tutorial. Shake → answer. Allude applies that learned behavior to AI.",links:[{t:'Smithsonian — Magic 8 Ball History',u:'https://www.smithsonianmag.com'}]}},
+    {q:'social media',quip:"hot take incoming —",a:{t:'plain',v:"Social media is already how Gen Z researches and forms opinions. Allude doesn't compete with that — it *upgrades* it. Your feed becomes an input, not just an output."}},
+    {q:'screen',quip:"the screen is the problem, actually —",a:{t:'plain',v:"Every AI assistant adds another surface to stare at. Allude goes the other direction — the shake is *tactile*. You interact without looking. The only AI designed to be used while doing something else."}},
+    {q:'ambient',quip:"this is my favorite question —",a:{t:'rich',n:'Ambient Computing',s:"The future isn't more screens — it's no screens. Computing embedded in the physical world. Allude is a step in that direction: intelligence that surfaces when you need it, disappears when you don't.",links:[{t:'MIT Media Lab — Ambient Intelligence',u:'https://www.media.mit.edu'},{t:'Wired — The Post-Screen Era',u:'https://www.wired.com'}]}},
+    {q:'gen z',quip:"this is genuinely the whole thesis —",a:{t:'rich',n:'Gen Z & Information Behavior',s:"Gen Z treats social media as their primary information source. They already live in Allude's use case. The device makes the behavior *intentional* — and a lot less compulsive.",links:[{t:'Pew Research — Gen Z and News',u:'https://pewresearch.org'},{t:'Morning Consult — Gen Z Brand Trust',u:'https://morningconsult.com'}]}},
+    {q:'who made',quip:"oh, that's me —",a:{t:'rich',n:'Omolola Ogunlade (Lola)',s:"Brand strategist, speculative designer, founder of Oogun.works. Allude explores what ambient AI looks like when built *for* culture, not just *at* it.",links:[{t:'oogun.works',u:'https://oogun.works'}]}},
+    {q:'oogun',quip:"founder lore incoming —",a:{t:'rich',n:'Oogun.works',s:"A creative consultancy built on Afromodernism: culture moves from margins to mainstream, and brands who see it first win. Understand · Make · Measure.",links:[{t:'oogun.works',u:'https://oogun.works'}]}},
+    {q:'afromodern',quip:"okay *this* is the real IP —",a:{t:'plain',v:"Afromodernism: culture moves from the margins to the mainstream. Brands that see this early win. It's the lens behind everything at Oogun.works."}},
+    {q:'weather',quip:null,a:{t:'async',fn:fetchWx}},
+    {q:'trending',quip:"the internet is loud right now —",a:{t:'xpulse'}},
+    {q:'help',quip:null,a:{t:'plain',v:'Try: "why shake", "who is this for", "why Google", "what about the market", "ambient computing" — or shake twice for X vibes, three times for facts.'}},
+    {q:'allude',quip:"that's me —",a:{t:'plain',v:'Shake ×2 for X social insights. Shake ×3 for Google facts. Or type anything.'}},
+  ];
+  async function fetchWx(){
+    try{const g=await(await fetch('https://ipapi.co/json/')).json();const wx=await(await fetch('https://api.open-meteo.com/v1/forecast?latitude='+g.latitude+'&longitude='+g.longitude+'&current_weather=true&temperature_unit=fahrenheit')).json();const temp=Math.round(wx.current_weather.temperature);const c={0:'Clear ☀️',1:'Mostly clear ☀️',2:'Partly cloudy ⛅',3:'Overcast ☁️',51:'Drizzle 🌦️',61:'Rain 🌧️',71:'Snow 🌨️',95:'Thunderstorms ⛈️'};return(c[wx.current_weather.weathercode]||'Mild')+' in '+g.city+' — '+temp+'°F right now.';}catch(e){return 'Weather\'s loading slow — check outside? ☁️';}
+  }
+  function getResp(q){const lq=q.toLowerCase();for(const r of tQA){if(lq.includes(r.q))return r;}return{q,quip:"hmm, let me check —",a:{t:'plain',v:'Scanning X and Google for "'+q+'"… found '+Math.floor(Math.random()*800+100)+' signals.'}};}
+  const cwEl=document.getElementById('cw'),tsEl=document.getElementById('ts'),kbtEl=document.getElementById('kbt');
+  const ovEl=document.getElementById('ov'),ringEl=document.getElementById('ring'),sctEl=document.getElementById('sct'),scsEl=document.getElementById('scs');
+  const askBtn=document.getElementById('askbtn'),p2El=document.getElementById('p2'),p3El=document.getElementById('p3');
+  const shakeBtn=document.getElementById('shakeBtn'),sendBtn=document.getElementById('sendBtn');
+  tweets.forEach((t,i)=>{
+    const d=document.createElement('div');d.className='tc'+(i===0?' vis':'');
+    const img=t.img?'<img class="ti" src="'+t.img+'" onerror="this.remove()" alt="">':'';
+    d.innerHTML='<div class="th"><svg width="8" height="8" viewBox="0 0 24 24" fill="#1a72c4"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.736-8.857L1.254 2.25H8.08l4.253 5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg> '+t.h+' <span>'+t.s+'</span></div><div class="tb">'+t.b+'</div>'+img+'<div class="tf">View on X →</div>';
+    tsEl.appendChild(d);
+  });
+  let tIdx=0;
+  function cycleTweet(){const cards=[...tsEl.querySelectorAll('.tc')];if(!cards.length)return;cards[tIdx].classList.add('out');setTimeout(()=>{cards[tIdx].classList.remove('vis','out');tIdx=(tIdx+1)%cards.length;cards[tIdx].classList.add('vis');},480);}
+  setInterval(cycleTweet,3800);
+  const MAX=4;
+  function prune(){const msgs=[...cwEl.querySelectorAll('.msg')];while(msgs.length>=MAX){msgs[0].classList.add('fade');const r=msgs.shift();setTimeout(()=>r.remove(),400);}}
+  function addMsg(content,cls,delay=0){
+    return new Promise(res=>{setTimeout(()=>{setTimeout(()=>{
+      const el=document.createElement('div');el.className='msg '+cls;
+      if(cls==='mr'){const lH=content.links&&content.links.length?'<div class="rlinks">'+content.links.map(l=>'<a class="rlink" href="'+l.u+'" target="_blank">'+l.t+'</a>').join('')+'</div>':'';el.innerHTML='<div class="rn">'+content.n+'</div><div class="rs">'+content.s+'</div>'+lH;}
+      else{el.textContent=content;}
+      cwEl.appendChild(el);void el.offsetWidth;el.classList.add('show');cwEl.scrollTop=cwEl.scrollHeight;res(el);
+    },70);},delay);});
+  }
+  setTimeout(()=>addMsg("hey — what's on your mind? ask anything or just shake.",'ma',0),500);
+  let typed='',numMode=false;
+  const kbEl=document.getElementById('kb');
+  const kbA=[['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l'],['⇧','z','x','c','v','b','n','m','⌫'],['123','space','↵']];
+  const kbN=[['1','2','3','4','5','6','7','8','9','0'],['-','/',':',';','(',')','$','&','@','"'],['#','+','=','_','!','?','.',',','⌫'],['ABC','space','↵']];
+  function buildUXKB(){
+    kbEl.innerHTML='';
+    (numMode?kbN:kbA).forEach(keys=>{const row=document.createElement('div');row.className='kr';keys.forEach(k=>{const btn=document.createElement('button');btn.className='k';btn.textContent=k;if(k==='space')btn.classList.add('wide');if(['⇧','⌫','123','ABC','↵'].includes(k))btn.classList.add('gray');btn.addEventListener('mousedown',e=>{e.preventDefault();e.stopPropagation();if(k==='⌫')typed=typed.slice(0,-1);else if(k==='space')typed+=' ';else if(k==='↵'){submitT();return;}else if(k==='123'){numMode=true;buildUXKB();return;}else if(k==='ABC'){numMode=false;buildUXKB();return;}else if(k==='⇧')return;else typed+=k;kbtEl.textContent=typed;});row.appendChild(btn);});kbEl.appendChild(row);});
+  }
+  buildUXKB();
+  async function submitT(){
+    if(!typed.trim())return;
+    const q=typed.trim();typed='';kbtEl.textContent='';
+    await addMsg(q,'mu',0);
+    const{a:resp,quip}=getResp(q);
+    if(quip)await addMsg(quip,'mq',300);
+    const d=quip?1100:600;
+    if(resp.t==='async')resp.fn().then(r=>addMsg(r,'ma',d));
+    else if(resp.t==='xpulse'){const r=xR[Math.floor(Math.random()*xR.length)];setTimeout(()=>addMsg(r,'ma',0),d);cycleTweet();}
+    else if(resp.t==='rich')setTimeout(()=>addMsg({n:resp.n,s:resp.s,links:resp.links||[]},'mr',0),d);
+    else setTimeout(()=>addMsg(resp.v,'ma',0),d);
+  }
+  sendBtn.addEventListener('click',e=>{e.stopPropagation();submitT();});
+  let sc=0,ovOpen=false;
+  function openOv(){sc=0;ovOpen=true;ovEl.classList.add('on');sctEl.textContent='× 0';scsEl.textContent='hit the shake button below to count';p2El.classList.remove('on');p3El.classList.remove('on');askBtn.classList.remove('ready');document.getElementById('cue').style.opacity='0.4';}
+  function doShake(){
+    if(sc>=3)return;sc++;
+    ringEl.classList.remove('pop');void ringEl.offsetWidth;ringEl.classList.add('pop');
+    const dev=document.getElementById('device');dev.style.transition='transform 0.08s';dev.style.transform=sc%2===0?'rotate(-2deg)':'rotate(2deg)';setTimeout(()=>{dev.style.transform='';},120);
+    sctEl.textContent='× '+sc;
+    if(sc===1)scsEl.textContent='one more for X insights, keep going for Google…';
+    if(sc===2){scsEl.textContent='×2 — X insights unlocked ✓';p2El.classList.add('on');askBtn.classList.add('ready');}
+    if(sc===3){scsEl.textContent='×3 — Google facts unlocked ✓';p3El.classList.add('on');document.getElementById('cue').style.opacity='0';}
+  }
+  shakeBtn.addEventListener('click',e=>{e.stopPropagation();if(!ovOpen)openOv();else doShake();});
+  askBtn.addEventListener('click',e=>{
+    e.stopPropagation();ovOpen=false;ovEl.classList.remove('on');
+    if(sc>=3){const r=gR[Math.floor(Math.random()*gR.length)];addMsg('Google — '+r.n,'mu',0);setTimeout(()=>addMsg(rq(),'mq',0),350);setTimeout(()=>addMsg({n:r.n,s:r.s,links:r.links},'mr',0),1200);}
+    else{const r=xR[Math.floor(Math.random()*xR.length)];addMsg("what's trending on X?",'mu',0);setTimeout(()=>addMsg(rq(),'mq',0),350);setTimeout(()=>addMsg(r,'ma',0),1100);cycleTweet();}
+    sc=0;
+  });
+}
+</script>
+</body>
+</html>
